@@ -1,6 +1,6 @@
 # WarehouseX
 
-WarehouseX is a .NET 10 performance optimization project for an order management system. The repository includes the SQLite baseline, SQL query optimization results, the original N+1 order reporting implementation, and the optimized single-query report.
+WarehouseX is a .NET 10 performance optimization project for an order management system. The repository includes the SQLite baseline, SQL query optimization results, the original N+1 order reporting implementation, the optimized single-query report, and a debugging analysis of the original `ProcessOrder` logic.
 
 ## Solution structure
 
@@ -15,9 +15,11 @@ WarehouseX/
 ├── WarehouseX.Tests/                NUnit test project
 ├── docs/
 │   ├── Optimization-Plan.md
+│   ├── Debugging-Analysis.md
 │   └── examples/
 │       ├── Original-Application-Code.txt
-│       └── Optimized-Application-Code.txt
+│       ├── Optimized-Application-Code.txt
+│       └── Original-ProcessOrder.txt
 ├── sql/
 │   ├── 01-Schema.sql                Baseline schema
 │   ├── 02-Original-Query.sql        Original Electronics sales query
@@ -89,4 +91,4 @@ This compares query counts, output, and timings. Database-performance timings di
 
 Generated databases, build artifacts, and sensitive configuration are excluded from version control.
 
-The optimization strategy is documented in [docs/Optimization-Plan.md](docs/Optimization-Plan.md). Application optimization measurements are in [benchmarks/04-Application-Optimization.md](benchmarks/04-Application-Optimization.md).
+The optimization strategy is documented in [docs/Optimization-Plan.md](docs/Optimization-Plan.md). Application optimization measurements are in [benchmarks/04-Application-Optimization.md](benchmarks/04-Application-Optimization.md). The original `ProcessOrder` defects are documented in [docs/Debugging-Analysis.md](docs/Debugging-Analysis.md). Corrections have not been implemented yet.
