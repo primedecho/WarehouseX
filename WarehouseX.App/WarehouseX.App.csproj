@@ -14,6 +14,8 @@
   <ItemGroup>
     <None Include="..\sql\01-Schema.sql" Link="sql\01-Schema.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\sql\02-Original-Query.sql" Link="sql\02-Original-Query.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\sql\03-Indexes.sql" Link="sql\03-Indexes.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\sql\04-Optimized-Query.sql" Link="sql\04-Optimized-Query.sql" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

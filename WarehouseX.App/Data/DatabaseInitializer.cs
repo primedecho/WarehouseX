@@ -18,13 +18,20 @@ public static class DatabaseInitializer
 
         using var context = WarehouseContext.Create(databasePath);
 
+        var databaseExists = File.Exists(databasePath);
+
         if (recreate)
         {
             context.Database.EnsureDeleted();
+            databaseExists = false;
         }
 
         context.Database.EnsureCreated();
-        DropBaselineSecondaryIndexes(context);
+
+        if (!databaseExists)
+        {
+            DropBaselineSecondaryIndexes(context);
+        }
 
         if (context.Products.Any())
         {
