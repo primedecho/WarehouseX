@@ -124,16 +124,16 @@ public class ProcessOrderDebuggingTests
     }
 
     [Test]
-    public void Application_DoesNotExposeOriginalProcessOrder()
+    public void Application_DoesNotExposeOriginalProcessOrderSimulator()
     {
         var appAssembly = typeof(WarehouseContext).Assembly;
-        var processOrderMethods = appAssembly
+        var simulatorTypes = appAssembly
             .GetTypes()
-            .SelectMany(type => type.GetMethods())
-            .Where(method => method.Name == "ProcessOrder")
+            .Where(type => type.Name.Contains("OriginalProcessOrder", StringComparison.Ordinal))
             .ToList();
 
-        Assert.That(processOrderMethods, Is.Empty);
+        Assert.That(simulatorTypes, Is.Empty);
+        Assert.That(appAssembly.GetType("WarehouseX.App.Orders.OrderProcessingService"), Is.Not.Null);
     }
 
     private void SeedProduct(int stock)

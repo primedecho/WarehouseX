@@ -1,6 +1,6 @@
 # WarehouseX
 
-WarehouseX is a .NET 10 performance optimization project for an order management system. The repository includes the SQLite baseline, SQL query optimization results, the original N+1 order reporting implementation, the optimized single-query report, and a debugging analysis of the original `ProcessOrder` logic.
+WarehouseX is a .NET 10 performance optimization project for an order management system. The repository includes the SQLite baseline, SQL query optimization results, the original N+1 order reporting implementation, the optimized single-query report, and a corrected order processing service.
 
 ## Solution structure
 
@@ -10,6 +10,7 @@ WarehouseX/
 ├── WarehouseX.App/                  C# console application
 │   ├── Baseline/                    Original N+1 order reporting logic
 │   ├── Optimization/                Optimized order reporting logic
+│   ├── Orders/                      Corrected order processing service
 │   ├── Models/                      Product and Order models
 │   └── Data/                        EF Core context, seed data, SQL measurement
 ├── WarehouseX.Tests/                NUnit test project
@@ -19,7 +20,8 @@ WarehouseX/
 │   └── examples/
 │       ├── Original-Application-Code.txt
 │       ├── Optimized-Application-Code.txt
-│       └── Original-ProcessOrder.txt
+│       ├── Original-ProcessOrder.txt
+│       └── Debugged-Application-Code.txt
 ├── sql/
 │   ├── 01-Schema.sql                Baseline schema
 │   ├── 02-Original-Query.sql        Original Electronics sales query
@@ -91,4 +93,4 @@ This compares query counts, output, and timings. Database-performance timings di
 
 Generated databases, build artifacts, and sensitive configuration are excluded from version control.
 
-The optimization strategy is documented in [docs/Optimization-Plan.md](docs/Optimization-Plan.md). Application optimization measurements are in [benchmarks/04-Application-Optimization.md](benchmarks/04-Application-Optimization.md). The original `ProcessOrder` defects are documented in [docs/Debugging-Analysis.md](docs/Debugging-Analysis.md). Corrections have not been implemented yet.
+The optimization strategy is documented in [docs/Optimization-Plan.md](docs/Optimization-Plan.md). Application optimization measurements are in [benchmarks/04-Application-Optimization.md](benchmarks/04-Application-Optimization.md). The original `ProcessOrder` defects are documented in [docs/Debugging-Analysis.md](docs/Debugging-Analysis.md). The corrected implementation is preserved in [docs/examples/Debugged-Application-Code.txt](docs/examples/Debugged-Application-Code.txt).

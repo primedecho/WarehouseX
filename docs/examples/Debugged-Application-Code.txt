@@ -1,0 +1,180 @@
+WarehouseX corrected ProcessOrder implementation
+
+This file preserves the corrected order processing service and the supporting result type.
+WarehouseX models use OrderID and ProductID. The original Coursera example used Id and ProductId.
+
+The optimized order reporting implementation is unchanged.
+
+----- OrderProcessResult.cs -----
+
+namespace WarehouseX.App.Orders;
+
+public sealed class OrderProcessResult
+{
+    private OrderProcessResult(bool success, string message)
+    {
+        Success = success;
+        Message = message;
+    }
+
+    public bool Success { get; }
+
+    public string Message { get; }
+
+    public static OrderProcessResult Succeeded(string message)
+    {
+        return new OrderProcessResult(true, message);
+    }
+
+    public static OrderProcessResult Failed(string message)
+    {
+        return new OrderProcessResult(false, message);
+    }
+}
+
+----- OrderProcessingService.cs -----
+
+using System.Data.Common;
+using Microsoft.EntityFrameworkCore;
+using WarehouseX.App.Data;
+using WarehouseX.App.Models;
+
+namespace WarehouseX.App.Orders;
+
+public sealed class OrderProcessingService
+{
+    private readonly WarehouseContext _context;
+    private readonly TextWriter _output;
+    private readonly TextWriter _error;
+
+    public OrderProcessingService(WarehouseContext context, TextWriter output, TextWriter error)
+    {
+        _context = context;
+        _output = output;
+        _error = error;
+    }
+
+    public OrderProcessResult ProcessOrder(Order? order)
+    {
+        if (order is null)
+        {
+            return Fail("Order is required.");
+        }
+
+        if (order.ProductID <= 0)
+        {
+            return Fail("Product identifier must be greater than zero.");
+        }
+
+        if (order.Quantity <= 0)
+        {
+            return Fail("Order quantity must be greater than zero.");
+        }
+
+        try
+        {
+            using var transaction = _context.Database.BeginTransaction();
+
+            var product = _context.Products.Find(order.ProductID);
+            if (product is null)
+            {
+                transaction.Rollback();
+                return Fail($"Product {order.ProductID} was not found.");
+            }
+
+            if (product.Stock < order.Quantity)
+            {
+                transaction.Rollback();
+                return Fail($"Insufficient stock for product {order.ProductID}.");
+            }
+
+            product.Stock -= order.Quantity;
+
+            if (!_context.Orders.Any(existing => existing.OrderID == order.OrderID))
+            {
+                _context.Orders.Add(order);
+            }
+
+            _context.SaveChanges();
+            transaction.Commit();
+
+            var successMessage = $"Order {order.OrderID} processed.";
+            _output.WriteLine(successMessage);
+            return OrderProcessResult.Succeeded(successMessage);
+        }
+        catch (Exception exception) when (IsDatabaseFailure(exception))
+        {
+            _error.WriteLine($"Order processing failed: {exception.Message}");
+            return OrderProcessResult.Failed("Order processing failed because of a database error.");
+        }
+    }
+
+    private OrderProcessResult Fail(string message)
+    {
+        _error.WriteLine(message);
+        return OrderProcessResult.Failed(message);
+    }
+
+    private static bool IsDatabaseFailure(Exception exception)
+    {
+        return exception is DbUpdateException
+            or DbException
+            or ObjectDisposedException
+            or InvalidOperationException;
+    }
+}
+
+----- Corrections and why they were necessary -----
+
+1. Null order validation
+   The original method dereferenced the order immediately and threw NullReferenceException.
+   The corrected method rejects a null order before any database work.
+
+2. Product identifier validation
+   A missing or non-positive product identifier is not a usable lookup key.
+   The corrected method rejects ProductID values less than or equal to zero.
+
+3. Quantity validation
+   Zero left stock unchanged and a negative quantity increased stock, yet both paths reported success.
+   The corrected method requires a quantity greater than zero.
+
+4. Missing product handling
+   Find returns null when the product does not exist, and the original method then dereferenced that null.
+   The corrected method returns a missing-product failure and does not change inventory.
+
+5. Sufficient stock check
+   The original method subtracted any quantity and allowed stock to become negative.
+   The corrected method rejects the order when stock is lower than the requested quantity, so stock cannot go below zero.
+
+6. Persistence
+   The original method changed the tracked product in memory and never called SaveChanges.
+   The corrected method saves the stock update, and saves the order when that order ID is not already stored.
+
+7. Transaction handling
+   Stock reduction and order insertion must succeed together.
+   The corrected method wraps those changes in a database transaction and commits only after SaveChanges succeeds.
+   If the save fails, the transaction is not committed.
+
+8. Success reporting
+   The original method printed success unconditionally.
+   The corrected method writes "Order {OrderID} processed." only after the transaction commits.
+
+9. Validation failure reporting
+   Expected problems now return a failed OrderProcessResult with a clear message.
+   They do not throw NullReferenceException and do not print a success message.
+
+10. Database exception handling
+    Database failures are caught, written to the error output, and returned as a failed result.
+    The exception is not ignored, and a failed save is not reported as success.
+    Exceptions that are not database failures are not swallowed.
+
+----- Concurrency limitations -----
+
+This educational implementation reads the product, checks stock in memory, then writes the new stock value.
+Two concurrent callers can both read the same stock, both decide the order is valid, and both save.
+The later write can overwrite the earlier one, so the recorded stock may not reflect both orders.
+
+The transaction keeps one caller's stock update and order insert together. It does not by itself serialize concurrent ProcessOrder calls or provide a row-level lock around the stock check.
+A production implementation would use an atomic update such as UPDATE Products SET Stock = Stock - @quantity WHERE ProductID = @id AND Stock >= @quantity, or an equivalent concurrency token, and would retry or reject the order when no row is updated.
+
+SQLite serializes writers at the database file level, which reduces some overlapping writes, but the read-check-write sequence in this service is still not a complete concurrency control design.

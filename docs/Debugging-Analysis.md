@@ -106,6 +106,8 @@ The findings below come from isolated NUnit tests in `WarehouseX.Tests/ProcessOr
 | Success reporting | Success message printed even though the change was not saved |
 | Application surface | No `ProcessOrder` method in `WarehouseX.App` |
 
-## Out of scope for this stage
+## Corrections implemented later
 
-The corrections proposed above have not been implemented. The application still does not include a resilient `ProcessOrder` method. The next stage should add validated, persistent order processing and update the tests to expect the corrected behavior.
+The corrected service is `WarehouseX.App/Orders/OrderProcessingService.cs`. The exact implementation, the reason for each correction, and the concurrency limitations are recorded in [docs/examples/Debugged-Application-Code.txt](examples/Debugged-Application-Code.txt).
+
+The original debugging tests still reproduce the non-resilient example in the test project. `OrderProcessingServiceTests` verifies the corrected behavior.
