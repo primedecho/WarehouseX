@@ -1,6 +1,6 @@
 # WarehouseX
 
-WarehouseX is a .NET 10 performance optimization project. This repository currently contains the solution scaffold only: a C# console application, an NUnit test project, and folders reserved for later stages.
+WarehouseX is a .NET 10 performance optimization project for an order management system. This repository currently contains the solution scaffold and the strategic optimization plan. Application functionality has not been implemented yet.
 
 ## Solution structure
 
@@ -44,3 +44,5 @@ dotnet run --project WarehouseX.App
 ## Repository notes
 
 Generated databases, build artifacts, and sensitive configuration are excluded from version control. Optimization functionality is not implemented in this stage.
+
+The optimization strategy is documented in [docs/Optimization-Plan.md](docs/Optimization-Plan.md). Proposed targets in that plan are not measured results.
