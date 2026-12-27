@@ -1,10 +1,12 @@
 ﻿using System.Diagnostics;
+using WarehouseX.App.Baseline;
 using WarehouseX.App.Data;
 
 var recreate = args.Contains("--recreate", StringComparer.OrdinalIgnoreCase);
 var measureSql = args.Contains("--measure-sql", StringComparer.OrdinalIgnoreCase);
 var applyIndexes = args.Contains("--apply-indexes", StringComparer.OrdinalIgnoreCase);
 var compareSql = args.Contains("--compare-sql", StringComparer.OrdinalIgnoreCase);
+var measureAppBaseline = args.Contains("--measure-app-baseline", StringComparer.OrdinalIgnoreCase);
 var databasePath = DatabasePaths.GetDefaultDatabasePath();
 var sqlDirectory = DatabasePaths.GetSqlDirectory();
 
@@ -27,6 +29,20 @@ Console.WriteLine($"Products: {productCount}");
 Console.WriteLine($"Orders: {orderCount}");
 Console.WriteLine($"Seed or open elapsed: {seedWatch.Elapsed.TotalMilliseconds:F0} ms");
 
+if (measureAppBaseline)
+{
+    Console.WriteLine();
+    Console.WriteLine("Measuring the original order reporting baseline.");
+    Console.WriteLine("Database initialization and seeding are excluded from the query count.");
+
+    var measurement = OriginalOrderReportMeasurer.Measure(databasePath, Console.Out);
+    Console.WriteLine();
+    Console.WriteLine($"Processed orders: {measurement.ProcessedOrders}");
+    Console.WriteLine($"Database queries: {measurement.DatabaseQueryCount}");
+    Console.WriteLine($"Total processing time: {measurement.TotalProcessingTimeMilliseconds:F3} ms");
+    return;
+}
+
 if (compareSql)
 {
     var originalQuery = OriginalQuery.LoadFromRepository();
@@ -48,6 +64,7 @@ if (!measureSql)
 {
     Console.WriteLine("Run with --measure-sql to execute the original query baseline.");
     Console.WriteLine("Run with --apply-indexes --compare-sql to compare the original and optimized queries.");
+    Console.WriteLine("Run with --measure-app-baseline to measure the original order reporting logic.");
     return;
 }
 

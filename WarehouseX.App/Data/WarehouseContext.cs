@@ -14,13 +14,17 @@ public class WarehouseContext : DbContext
 
     public DbSet<Order> Orders => Set<Order>();
 
-    public static WarehouseContext Create(string databasePath)
+    public static WarehouseContext Create(string databasePath, QueryCountingInterceptor? interceptor = null)
     {
-        var options = new DbContextOptionsBuilder<WarehouseContext>()
-            .UseSqlite($"Data Source={databasePath}")
-            .Options;
+        var optionsBuilder = new DbContextOptionsBuilder<WarehouseContext>()
+            .UseSqlite($"Data Source={databasePath}");
 
-        return new WarehouseContext(options);
+        if (interceptor is not null)
+        {
+            optionsBuilder.AddInterceptors(interceptor);
+        }
+
+        return new WarehouseContext(optionsBuilder.Options);
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
