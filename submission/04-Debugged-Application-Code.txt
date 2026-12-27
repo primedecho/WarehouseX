@@ -1,0 +1,126 @@
+using System.Data.Common;
+using Microsoft.EntityFrameworkCore;
+using WarehouseX.App.Data;
+using WarehouseX.App.Models;
+
+namespace WarehouseX.App.Orders;
+
+public sealed class OrderProcessingService
+{
+    private readonly WarehouseContext _context;
+    private readonly TextWriter _output;
+    private readonly TextWriter _error;
+
+    public OrderProcessingService(WarehouseContext context, TextWriter output, TextWriter error)
+    {
+        _context = context;
+        _output = output;
+        _error = error;
+    }
+
+    public OrderProcessResult ProcessOrder(Order? order)
+    {
+        if (order is null)
+        {
+            return Fail("Order is required.");
+        }
+
+        if (order.ProductID <= 0)
+        {
+            return Fail("Product identifier must be greater than zero.");
+        }
+
+        if (order.Quantity <= 0)
+        {
+            return Fail("Order quantity must be greater than zero.");
+        }
+
+        try
+        {
+            using var transaction = _context.Database.BeginTransaction();
+
+            var product = _context.Products.Find(order.ProductID);
+            if (product is null)
+            {
+                transaction.Rollback();
+                return Fail($"Product {order.ProductID} was not found.");
+            }
+
+            if (product.Stock < order.Quantity)
+            {
+                transaction.Rollback();
+                return Fail($"Insufficient stock for product {order.ProductID}.");
+            }
+
+            product.Stock -= order.Quantity;
+
+            if (!_context.Orders.Any(existing => existing.OrderID == order.OrderID))
+            {
+                _context.Orders.Add(order);
+            }
+
+            _context.SaveChanges();
+            transaction.Commit();
+
+            var successMessage = $"Order {order.OrderID} processed.";
+            _output.WriteLine(successMessage);
+            return OrderProcessResult.Succeeded(successMessage);
+        }
+        catch (Exception exception) when (IsDatabaseFailure(exception))
+        {
+            _error.WriteLine($"Order processing failed: {exception.Message}");
+            return OrderProcessResult.Failed("Order processing failed because of a database error.");
+        }
+    }
+
+    private OrderProcessResult Fail(string message)
+    {
+        _error.WriteLine(message);
+        return OrderProcessResult.Failed(message);
+    }
+
+    private static bool IsDatabaseFailure(Exception exception)
+    {
+        return exception is DbUpdateException
+            or DbException
+            or ObjectDisposedException
+            or InvalidOperationException;
+    }
+}
+
+Supporting declaration: OrderProcessResult
+
+namespace WarehouseX.App.Orders;
+
+public sealed class OrderProcessResult
+{
+    private OrderProcessResult(bool success, string message)
+    {
+        Success = success;
+        Message = message;
+    }
+
+    public bool Success { get; }
+
+    public string Message { get; }
+
+    public static OrderProcessResult Succeeded(string message)
+    {
+        return new OrderProcessResult(true, message);
+    }
+
+    public static OrderProcessResult Failed(string message)
+    {
+        return new OrderProcessResult(false, message);
+    }
+}
+
+Explanation
+
+This is the exact corrected ProcessOrder implementation from WarehouseX.App/Orders/OrderProcessingService.cs, with the supporting OrderProcessResult type from WarehouseX.App/Orders/OrderProcessResult.cs.
+
+The original method dereferenced the order and product without checks, subtracted any quantity, never saved changes, and printed success unconditionally.
+
+The corrected method rejects a null order before any database work. It also rejects a non-positive product identifier and a quantity that is not greater than zero. After the product lookup, a missing product or insufficient stock returns a failure and does not change inventory. A valid order reduces stock, saves the order when that order ID is not already stored, and commits both changes in one transaction. Success is written only after the commit. Database failures are caught, written to the error output, and returned as a failed result.
+
+The NUnit tests cover successful processing, null input, a missing product, zero and negative quantities, insufficient stock, exact available stock, persistence across a new context, database failures, and prevention of invalid inventory changes.

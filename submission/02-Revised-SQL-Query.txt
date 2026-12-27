@@ -1,0 +1,24 @@
+SELECT p.ProductName, SUM(o.Quantity) AS TotalSold
+FROM (
+    SELECT ProductID, ProductName
+    FROM Products
+    WHERE Category = 'Electronics'
+) p
+JOIN Orders o ON o.ProductID = p.ProductID
+GROUP BY p.ProductName
+ORDER BY TotalSold DESC;
+
+Explanation
+
+This is the single revised SELECT query from sql/04-Optimized-Query.sql. It returns the same ProductName and TotalSold columns as the original query, keeps the Electronics filter, groups by ProductName, and sorts by TotalSold descending.
+
+The original query joined all orders to products and filtered Category after the join. On the unindexed baseline database, SQLite scanned all 200,000 Orders rows and then looked up each product by primary key.
+
+The revised query selects Electronics products first, then joins only the matching orders. That rewrite makes the intended filter explicit. The measured improvement also depends on two covering indexes created by sql/03-Indexes.sql:
+
+- IX_Products_Category_ProductID_ProductName
+- IX_Orders_ProductID_Quantity
+
+After those indexes were applied, EXPLAIN QUERY PLAN showed covering-index searches instead of a full Orders scan. The original and revised queries returned the same 2,500 Electronics totals. On the optimization-stage measurements, the unindexed original query median was 41.376 ms and the revised indexed query median was 7.138 ms.
+
+The rewrite itself is not the main source of the speedup. After the covering indexes were in place, the indexed original query median was 7.204 ms, so the remaining difference between the indexed original and revised statements was small. The revised query is still the selected final statement because it keeps the original result, expresses the Electronics filter first, and works with the covering indexes that removed the full order scan.

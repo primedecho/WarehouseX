@@ -1,0 +1,60 @@
+using Microsoft.EntityFrameworkCore;
+using WarehouseX.App.Data;
+
+namespace WarehouseX.App.Optimization;
+
+/// <summary>
+/// Optimized order reporting implementation.
+/// Retrieves order and product details with one projected, no-tracking query.
+/// </summary>
+public sealed class OptimizedOrderReport
+{
+    private readonly WarehouseContext _context;
+    private readonly TextWriter _output;
+
+    public OptimizedOrderReport(WarehouseContext context, TextWriter output)
+    {
+        _context = context;
+        _output = output;
+    }
+
+    public int ProcessOrders()
+    {
+        var processedOrders = 0;
+        var orderDetails = _context.Orders
+            .AsNoTracking()
+            .Select(order => new OrderReportLine(
+                order.OrderID,
+                order.Product.ProductName,
+                order.Product.Category,
+                order.Quantity,
+                order.Product.Price));
+
+        foreach (var detail in orderDetails)
+        {
+            _output.WriteLine(
+                $"Order {detail.OrderID}: {detail.ProductName} | Category: {detail.Category} | Quantity: {detail.Quantity} | Price: {detail.Price}");
+
+            processedOrders++;
+        }
+
+        return processedOrders;
+    }
+}
+
+public sealed record OrderReportLine(
+    int OrderID,
+    string ProductName,
+    string Category,
+    int Quantity,
+    decimal Price);
+
+Explanation
+
+This is the exact optimized order reporting implementation from WarehouseX.App/Optimization/OptimizedOrderReport.cs, including the OrderReportLine supporting declaration.
+
+The original report loaded every order, then queried Products once for each order. For 200,000 orders that produced 200,001 database queries.
+
+The optimized implementation uses one no-tracking projected query that joins each order to its product and returns only OrderID, ProductName, Category, Quantity, and Price. The loop then writes the same report line format as the original implementation. No product query runs inside the loop.
+
+On the full dataset, the original and optimized outputs matched, the original query count remained 200,001, and the optimized query count was 1. The official Activity 3 median times without console output were 6105.806 ms for the original report and 206.068 ms for the optimized report.
