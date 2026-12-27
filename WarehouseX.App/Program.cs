@@ -1,12 +1,14 @@
 ﻿using System.Diagnostics;
 using WarehouseX.App.Baseline;
 using WarehouseX.App.Data;
+using WarehouseX.App.Optimization;
 
 var recreate = args.Contains("--recreate", StringComparer.OrdinalIgnoreCase);
 var measureSql = args.Contains("--measure-sql", StringComparer.OrdinalIgnoreCase);
 var applyIndexes = args.Contains("--apply-indexes", StringComparer.OrdinalIgnoreCase);
 var compareSql = args.Contains("--compare-sql", StringComparer.OrdinalIgnoreCase);
 var measureAppBaseline = args.Contains("--measure-app-baseline", StringComparer.OrdinalIgnoreCase);
+var compareAppOptimization = args.Contains("--compare-app-optimization", StringComparer.OrdinalIgnoreCase);
 var databasePath = DatabasePaths.GetDefaultDatabasePath();
 var sqlDirectory = DatabasePaths.GetSqlDirectory();
 
@@ -28,6 +30,26 @@ Console.WriteLine($"Database: {databasePath}");
 Console.WriteLine($"Products: {productCount}");
 Console.WriteLine($"Orders: {orderCount}");
 Console.WriteLine($"Seed or open elapsed: {seedWatch.Elapsed.TotalMilliseconds:F0} ms");
+
+if (compareAppOptimization)
+{
+    Console.WriteLine();
+    Console.WriteLine("Comparing original and optimized order reporting.");
+    Console.WriteLine("Database initialization and seeding are excluded from the query counts.");
+
+    var comparison = ApplicationOptimizationComparer.Compare(databasePath, Console.Out);
+    Console.WriteLine();
+    Console.WriteLine($"Output matches: {comparison.OutputMatches}");
+    Console.WriteLine($"Original queries: {comparison.OriginalWithoutOutput.DatabaseQueryCount}");
+    Console.WriteLine($"Optimized queries: {comparison.OptimizedWithoutOutput.DatabaseQueryCount}");
+    Console.WriteLine($"Original processed orders: {comparison.OriginalWithoutOutput.ProcessedOrders}");
+    Console.WriteLine($"Optimized processed orders: {comparison.OptimizedWithoutOutput.ProcessedOrders}");
+    Console.WriteLine($"Original time without output: {comparison.OriginalWithoutOutput.TotalProcessingTimeMilliseconds:F3} ms");
+    Console.WriteLine($"Optimized time without output: {comparison.OptimizedWithoutOutput.TotalProcessingTimeMilliseconds:F3} ms");
+    Console.WriteLine($"Original time with output: {comparison.OriginalWithOutput.TotalProcessingTimeMilliseconds:F3} ms");
+    Console.WriteLine($"Optimized time with output: {comparison.OptimizedWithOutput.TotalProcessingTimeMilliseconds:F3} ms");
+    return;
+}
 
 if (measureAppBaseline)
 {
@@ -65,6 +87,7 @@ if (!measureSql)
     Console.WriteLine("Run with --measure-sql to execute the original query baseline.");
     Console.WriteLine("Run with --apply-indexes --compare-sql to compare the original and optimized queries.");
     Console.WriteLine("Run with --measure-app-baseline to measure the original order reporting logic.");
+    Console.WriteLine("Run with --compare-app-optimization to compare original and optimized order reporting.");
     return;
 }
 
