@@ -17,6 +17,7 @@ WarehouseX/
 ├── docs/
 │   ├── Optimization-Plan.md
 │   ├── Debugging-Analysis.md
+│   ├── Final-Testing.md
 │   └── examples/
 │       ├── Original-Application-Code.txt
 │       ├── Optimized-Application-Code.txt
@@ -93,4 +94,4 @@ This compares query counts, output, and timings. Database-performance timings di
 
 Generated databases, build artifacts, and sensitive configuration are excluded from version control.
 
-The optimization strategy is documented in [docs/Optimization-Plan.md](docs/Optimization-Plan.md). Application optimization measurements are in [benchmarks/04-Application-Optimization.md](benchmarks/04-Application-Optimization.md). The original `ProcessOrder` defects are documented in [docs/Debugging-Analysis.md](docs/Debugging-Analysis.md). The corrected implementation is preserved in [docs/examples/Debugged-Application-Code.txt](docs/examples/Debugged-Application-Code.txt).
+The optimization strategy is documented in [docs/Optimization-Plan.md](docs/Optimization-Plan.md). Application optimization measurements are in [benchmarks/04-Application-Optimization.md](benchmarks/04-Application-Optimization.md). The original `ProcessOrder` defects are documented in [docs/Debugging-Analysis.md](docs/Debugging-Analysis.md). The corrected implementation is preserved in [docs/examples/Debugged-Application-Code.txt](docs/examples/Debugged-Application-Code.txt). Final regression and performance-verification results are in [docs/Final-Testing.md](docs/Final-Testing.md).

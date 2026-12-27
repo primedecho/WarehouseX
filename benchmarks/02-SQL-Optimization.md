@@ -244,3 +244,18 @@ dotnet run --project WarehouseX.App -- --apply-indexes --compare-sql
 ```
 
 Generated database files remain excluded from version control.
+
+## Final regression verification
+
+A later verification run on 27 December 2026 reapplied the selected indexes and compared the original and revised queries on the same 20,000-product / 200,000-order dataset. That run used `dotnet run --project WarehouseX.App -c Release -- --apply-indexes --compare-sql`.
+
+Observed results:
+
+- Results match: True
+- Result rows: 2500
+- Covering indexes `IX_Products_Category_ProductID_ProductName` and `IX_Orders_ProductID_Quantity` were present
+- Both queries used covering-index searches rather than a full `Orders` scan
+- Indexed original-query median: 7.447 ms
+- Revised-query median: 7.939 ms
+
+The official Activity 2 figures above remain the measurements from the optimization stage. This later run confirms that the indexes, covering plans, and matching query results are still in place. It does not replace those earlier timings, and it does not claim a new speed advantage for the revised statement.

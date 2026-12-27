@@ -114,3 +114,20 @@ Without console output, the optimized implementation reduced measured processing
 ## Conclusion
 
 The original reporting loop created one `Products` query per order. The optimized implementation replaces that pattern with one no-tracking projected query, preserves the original output for valid orders, and reduces the measured query count from 200,001 to 1.
+
+## Final regression verification
+
+A later verification run on 27 December 2026 compared the original and optimized reports on the same 20,000-product / 200,000-order dataset. That run used `dotnet run --project WarehouseX.App -c Release -- --compare-app-optimization`.
+
+Observed results:
+
+| Metric | Original | Optimized |
+| --- | --- | --- |
+| Output matches | True | True |
+| Processed orders | 200,000 | 200,000 |
+| Database queries | 200,001 | 1 |
+| Time without output | 5816.413 ms | 189.305 ms |
+| Time with output | 19506.575 ms | 864.122 ms |
+
+The official Activity 3 figures above remain the measurements from the optimization stage. This later run confirms that the optimized report still matches the original output, still uses one database query, and still completes substantially faster on this dataset. It does not replace the earlier official timings.
+
